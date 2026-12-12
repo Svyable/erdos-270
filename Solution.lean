@@ -110,7 +110,7 @@ lemma summable_a : Summable (fun n : ℕ => ((D (n + 1) : ℕ) : ℝ)⁻¹) := b
     have h6 : (0 : ℝ) < (6 : ℝ) ^ n := by positivity
     have hge : (2 : ℝ) ≤ (1 / 6) ^ n * (D (n + 1) : ℝ) := by
       have h16 : (1 / 6 : ℝ) ^ n = ((6 : ℝ) ^ n)⁻¹ := by rw [one_div, inv_pow]
-      rw [h16, inv_mul_le_iff₀ h6]
+      rw [h16, le_inv_mul_iff₀ h6]
       linarith [hD]
     linarith [hge]
   · exact Summable.mul_left _ (summable_geometric_of_lt_one (by norm_num) (by norm_num))
@@ -212,7 +212,8 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
           have hfun : (fun k => (1 / r) ^ (k + 1)) = (fun k => (1 / r) * (1 / r) ^ k) :=
             funext (fun k => pow_succ' _ _)
           rw [hfun, tsum_mul_left, tsum_geometric_of_lt_one (by positivity)
-              (by rw [div_lt_one (by linarith)]; linarith), div_eq_mul_inv]
+              (by rw [div_lt_one (by linarith)]; linarith)]
+          simp [div_eq_mul_inv, one_div]
       _ < 1 := by
           rw [div_lt_one (by
             have : 1 / r < 1 := by rw [div_lt_one (by linarith)]; linarith
@@ -236,8 +237,7 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     congr 1
     apply tsum_congr
     intro k
-    congr 2
-    ring
+    rw [add_comm k N]
   rw [hq] at hz1
   rw [htotal] at hz1
   have h1 : z2 < z1 := by
