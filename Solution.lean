@@ -88,7 +88,7 @@ lemma series_id_eq : series id = ∑' n : ℕ, ((D (n + 1) : ℕ) : ℝ)⁻¹ :=
   rw [prod_Icc_eq_ascFactorial]
 
 lemma summable_a : Summable (fun n : ℕ => ((D (n + 1) : ℕ) : ℝ)⁻¹) := by
-  refine Summable.of_nonneg_of_le (g := fun n : ℕ => (1 / 2 : ℝ) * (1 / 6) ^ n) ?_ ?_ ?_
+  refine Summable.of_nonneg_of_le (f := fun n : ℕ => (1 / 2 : ℝ) * (1 / 6) ^ n) ?_ ?_ ?_
   · intro n; positivity
   · intro n
     have hD : (6 : ℝ) ^ n * 2 ≤ (D (n + 1) : ℝ) := by
@@ -139,6 +139,7 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     rw [hq', ← hN, hc]
     push_cast
     field_simp
+    ring
   -- split series at N
   have hsplit := summable_a.sum_add_tsum_nat_add N
   -- head scaled is an integer
@@ -152,10 +153,10 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
       obtain ⟨c, hc⟩ := D_dvd_of_le hnN
       rw [hc, Nat.mul_div_cancel_left _ (D_pos (n + 1))]
       push_cast
-      rw [mul_inv_cancel_right₀]
-      exact_mod_cast (D_pos (n + 1)).ne'
+      rw [mul_comm ((D (n + 1) : ℕ) : ℝ) (c : ℝ), mul_assoc,
+        mul_inv_cancel₀ (by exact_mod_cast (D_pos (n + 1)).ne'), mul_one]
     rw [Finset.sum_congr rfl hterm, ← Nat.cast_sum]
-    exact ⟨((∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ) : ℤ), by push_cast; ring⟩
+    exact ⟨((∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ) : ℤ), by simp⟩
   -- tail scaled lies in (0, 1)
   set r : ℝ := 2 * (2 * N + 1) with hr
   have hr6 : (6 : ℝ) ≤ r := by
@@ -163,9 +164,8 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     simp only [hr]; linarith
   have htail_summable : Summable (fun k => (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹) := by
     have h : Summable (fun k => ((D (N + k + 1) : ℕ) : ℝ)⁻¹) := by
-      convert (summable_nat_add_iff N).mpr summable_a using 1
-      funext k
-      rw [add_comm N k]
+      exact ((summable_nat_add_iff N).mpr summable_a).congr
+        (fun k => by rw [add_comm N k])
     exact h.mul_left _
   have hDge : ∀ k, (D N : ℝ) * r ^ (k + 1) ≤ (D (N + k + 1) : ℝ) := by
     intro k
@@ -188,7 +188,8 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
       calc (D N : ℝ) * r ^ (k + 1 + 1)
           = ((D N : ℝ) * r ^ (k + 1)) * r := by ring
         _ ≤ (D (N + k + 1) : ℝ) * (2 * (2 * (N + k + 1) + 1) : ℕ) :=
-            mul_le_mul ih hratio (by positivity) (by positivity)
+            mul_le_mul ih hratio (by rw [hr]; positivity) (by exact_mod_cast (D_pos (N + k + 1)).le)
+  have hrpos : (0 : ℝ) < r := by linarith
   have hterm_bound : ∀ k, (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹ ≤ (1 / r) ^ (k + 1) := by
     intro k
     have hpos : (0 : ℝ) < D (N + k + 1) := by exact_mod_cast D_pos _
@@ -203,15 +204,14 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     have hgeo : Summable (fun k => (1 / r) ^ (k + 1)) := by
       have h1 : (0 : ℝ) ≤ 1 / r := by positivity
       have h2 : 1 / r < 1 := by rw [div_lt_one (by linarith)]; linarith
-      exact (summable_geometric_of_lt_one h1 h2).mul_left _ |>.congr (fun k => by ring)
+      exact ((summable_geometric_of_lt_one h1 h2).mul_left _).congr (fun k => (pow_succ' _ _).symm)
     calc (∑' k, (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹)
         ≤ ∑' k, (1 / r) ^ (k + 1) :=
           Summable.tsum_le_tsum hterm_bound htail_summable hgeo
       _ = (1 / r) / (1 - 1 / r) := by
-          rw [← tsum_mul_left]
-          congr 1
-          · funext k; ring
-          · rw [tsum_geometric_of_lt_one (by positivity)
+          have hfun : (fun k => (1 / r) ^ (k + 1)) = (fun k => (1 / r) * (1 / r) ^ k) :=
+            funext (fun k => pow_succ' _ _)
+          rw [hfun, tsum_mul_left, tsum_geometric_of_lt_one (by positivity)
               (by rw [div_lt_one (by linarith)]; linarith)]
       _ < 1 := by
           rw [div_lt_one (by
@@ -222,9 +222,10 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
           linarith
   have htail_pos : 0 < (D N : ℝ) * (∑' k, ((D (N + k + 1) : ℕ) : ℝ)⁻¹) := by
     rw [← tsum_mul_left]
-    apply Summable.tsum_pos htail_summable
-    · intro k; positivity
-    · exact ⟨0, by positivity⟩
+    have hterm_pos : ∀ k, 0 < (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹ :=
+      fun k => mul_pos hDN (inv_pos.mpr (by exact_mod_cast D_pos _))
+    exact lt_of_lt_of_le (hterm_pos 0)
+      (Summable.le_tsum htail_summable 0 (fun k _ => (hterm_pos k).le))
   -- combine: integer = integer + tail, 0 < tail < 1, impossible
   obtain ⟨z1, hz1⟩ := hscaled_int
   obtain ⟨z2, hz2⟩ := hhead_int
