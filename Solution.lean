@@ -108,8 +108,11 @@ lemma summable_a : Summable (fun n : ℕ => ((D (n + 1) : ℕ) : ℝ)⁻¹) := b
               apply mul_le_mul ih hr (by norm_num) (by positivity)
     rw [inv_le_iff_one_le_mul₀ (by exact_mod_cast D_pos (n + 1))]
     have h6 : (0 : ℝ) < (6 : ℝ) ^ n := by positivity
-    field_simp
-    linarith [hD]
+    have hge : (2 : ℝ) ≤ (1 / 6) ^ n * (D (n + 1) : ℝ) := by
+      have h16 : (1 / 6 : ℝ) ^ n = ((6 : ℝ) ^ n)⁻¹ := by rw [one_div, inv_pow]
+      rw [h16, inv_mul_le_iff₀ h6]
+      linarith [hD]
+    linarith [hge]
   · exact Summable.mul_left _ (summable_geometric_of_lt_one (by norm_num) (by norm_num))
 
 theorem erdos_270.variants.linear : Irrational (series id) := by
@@ -132,14 +135,12 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     obtain ⟨c, hc⟩ := hden_dvd
     refine ⟨(c : ℤ) * q.num, ?_⟩
     have hq' : (q : ℝ) = q.num / q.den := by
-      have h := Rat.num_div_den q
-      rw [← h]
-      push_cast
-      ring
+      have h := congrArg (fun x : ℚ => (x : ℝ)) (Rat.num_div_den q)
+      push_cast at h
+      exact h.symm
     rw [hq', ← hN, hc]
     push_cast
     field_simp
-    ring
   -- split series at N
   have hsplit := summable_a.sum_add_tsum_nat_add N
   -- head scaled is an integer
@@ -156,7 +157,7 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
       rw [mul_comm ((D (n + 1) : ℕ) : ℝ) (c : ℝ), mul_assoc,
         mul_inv_cancel₀ (by exact_mod_cast (D_pos (n + 1)).ne'), mul_one]
     rw [Finset.sum_congr rfl hterm, ← Nat.cast_sum]
-    exact ⟨((∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ) : ℤ), by simp⟩
+    exact ⟨((∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ) : ℤ), by norm_cast⟩
   -- tail scaled lies in (0, 1)
   set r : ℝ := 2 * (2 * N + 1) with hr
   have hr6 : (6 : ℝ) ≤ r := by
@@ -180,14 +181,13 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
       have h := D_succ (N + k + 1)
       rw [show N + (k + 1) + 1 = (N + k + 1) + 1 by ring, h]
       push_cast
-      have hratio : r ≤ (2 * (2 * (N + k + 1) + 1) : ℕ) := by
+      have hratio : r ≤ 2 * (2 * ((N : ℝ) + k + 1) + 1) := by
         simp only [hr]
-        push_cast
         have hk : (0 : ℝ) ≤ k := by positivity
         linarith
       calc (D N : ℝ) * r ^ (k + 1 + 1)
           = ((D N : ℝ) * r ^ (k + 1)) * r := by ring
-        _ ≤ (D (N + k + 1) : ℝ) * (2 * (2 * (N + k + 1) + 1) : ℕ) :=
+        _ ≤ (D (N + k + 1) : ℝ) * (2 * (2 * ((N : ℝ) + k + 1) + 1)) :=
             mul_le_mul ih hratio (by rw [hr]; positivity) (by exact_mod_cast (D_pos (N + k + 1)).le)
   have hrpos : (0 : ℝ) < r := by linarith
   have hterm_bound : ∀ k, (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹ ≤ (1 / r) ^ (k + 1) := by
@@ -212,7 +212,7 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
           have hfun : (fun k => (1 / r) ^ (k + 1)) = (fun k => (1 / r) * (1 / r) ^ k) :=
             funext (fun k => pow_succ' _ _)
           rw [hfun, tsum_mul_left, tsum_geometric_of_lt_one (by positivity)
-              (by rw [div_lt_one (by linarith)]; linarith)]
+              (by rw [div_lt_one (by linarith)]; linarith), div_eq_mul_inv]
       _ < 1 := by
           rw [div_lt_one (by
             have : 1 / r < 1 := by rw [div_lt_one (by linarith)]; linarith
