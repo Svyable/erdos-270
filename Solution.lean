@@ -22,11 +22,13 @@ noncomputable def series (f : ℕ → ℕ) : ℝ :=
 lemma prod_Icc_eq_ascFactorial (n k : ℕ) :
     (∏ i ∈ Finset.Icc (n + 2) (n + 1 + k), (i : ℝ))
       = (((n + 2).ascFactorial k : ℕ) : ℝ) := by
-  rw [Finset.prod_Icc_eq_prod_range]
-  have h : n + 1 + k + 1 - (n + 2) = k := by omega
-  rw [h, Nat.ascFactorial_eq_prod_range]
-  push_cast
-  rfl
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show n + 1 + (k + 1) = (n + 1 + k) + 1 by ring,
+      Finset.prod_Icc_succ_top (by omega), ih, Nat.ascFactorial_succ]
+    push_cast
+    ring
 
 theorem erdos_270.variants.every_value (α : ℝ) (hα : 0 < α) :
     ∃ f : ℕ → ℕ, Tendsto f atTop atTop ∧
@@ -74,7 +76,7 @@ lemma D_dvd_of_le {m N : ℕ} (h : m ≤ N) : D m ∣ D N := by
   induction k with
   | zero => simp
   | succ k ih =>
-    refine dvd_trans ih ?_
+    refine dvd_trans (ih (Nat.le_add_right m k)) ?_
     rw [show m + (k + 1) = (m + k) + 1 by ring, D_succ]
     exact Dvd.intro _ rfl
 
@@ -84,11 +86,9 @@ lemma series_id_eq : series id = ∑' n : ℕ, ((D (n + 1) : ℕ) : ℝ)⁻¹ :=
   intro n
   simp only [id]
   rw [prod_Icc_eq_ascFactorial]
-  congr 2
-  ring_nf
 
 lemma summable_a : Summable (fun n : ℕ => ((D (n + 1) : ℕ) : ℝ)⁻¹) := by
-  apply Summable.of_nonneg_of_le (g := fun n : ℕ => (1 / 2 : ℝ) * (1 / 6) ^ n)
+  refine Summable.of_nonneg_of_le (g := fun n : ℕ => (1 / 2 : ℝ) * (1 / 6) ^ n) ?_ ?_ ?_
   · intro n; positivity
   · intro n
     have hD : (6 : ℝ) ^ n * 2 ≤ (D (n + 1) : ℝ) := by
@@ -122,7 +122,7 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
   -- q.den ∣ D N: D N = (N+1)⋯(2N) contains the factor 2N
   have hden_dvd : N ∣ D N := by
     obtain ⟨m, hm⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
-    subst hm
+    rw [hm]
     unfold D
     rw [Nat.ascFactorial_succ]
     use 2 * (m + 2).ascFactorial m
@@ -132,11 +132,13 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
     obtain ⟨c, hc⟩ := hden_dvd
     refine ⟨(c : ℤ) * q.num, ?_⟩
     have hq' : (q : ℝ) = q.num / q.den := by
-      rw [Rat.num_div_den]; push_cast; ring
-    rw [hq', hN, hc]
+      have h := Rat.num_div_den q
+      rw [← h]
+      push_cast
+      ring
+    rw [hq', ← hN, hc]
     push_cast
     field_simp
-    ring
   -- split series at N
   have hsplit := summable_a.sum_add_tsum_nat_add N
   -- head scaled is an integer
@@ -150,16 +152,20 @@ theorem erdos_270.variants.linear : Irrational (series id) := by
       obtain ⟨c, hc⟩ := D_dvd_of_le hnN
       rw [hc, Nat.mul_div_cancel_left _ (D_pos (n + 1))]
       push_cast
-      field_simp
+      rw [mul_inv_cancel_right₀]
+      exact_mod_cast (D_pos (n + 1)).ne'
     rw [Finset.sum_congr rfl hterm, ← Nat.cast_sum]
-    exact ⟨(∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ), by push_cast; ring⟩
+    exact ⟨((∑ n ∈ Finset.range N, D N / D (n + 1) : ℕ) : ℤ), by push_cast; ring⟩
   -- tail scaled lies in (0, 1)
   set r : ℝ := 2 * (2 * N + 1) with hr
   have hr6 : (6 : ℝ) ≤ r := by
     have : (1 : ℝ) ≤ N := by exact_mod_cast hNpos
     simp only [hr]; linarith
   have htail_summable : Summable (fun k => (D N : ℝ) * ((D (N + k + 1) : ℕ) : ℝ)⁻¹) := by
-    have h := (summable_nat_add_iff N).mpr summable_a
+    have h : Summable (fun k => ((D (N + k + 1) : ℕ) : ℝ)⁻¹) := by
+      convert (summable_nat_add_iff N).mpr summable_a using 1
+      funext k
+      rw [add_comm N k]
     exact h.mul_left _
   have hDge : ∀ k, (D N : ℝ) * r ^ (k + 1) ≤ (D (N + k + 1) : ℝ) := by
     intro k
