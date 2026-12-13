@@ -14,3 +14,8 @@ Lean proof of every-value by Codex / GPT-5.6 Sol, ported in
 header). Linear case proved in `Solution.lean` by denominator
 divisibility (`D(m+1)/D(m) = 2(2m+1)`). No Palomar entry for 270 in the
 full scan of 2026-12-11 (2,580 entries). Palomar submission is Sven's click.
+
+## License
+
+Apache License 2.0 — see `LICENSE`. Attribution and license scope
+for copied/ported material: see `NOTICE.md`.
