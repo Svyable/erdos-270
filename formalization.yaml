@@ -14,8 +14,8 @@ project:
     GPT-5.6 Sol ported in Solution/Port.lean. Classical
     formalization/port plus corollary — not new mathematics, not
     conditional. The open monotone variant is not claimed.
-  authors: ["Sven Hardy Benson"]
-  license: "Apache-2.0 (ported file header: Copyright Boris Alexeev, Apache 2.0); plby/lean-proofs carries no top-level license file"
+  authors: ["Boris Alexeev", "Sven Hardy Benson"]
+  license: "Apache-2.0"
   responsible_maintainers: ["Sven Hardy Benson"]
 classification:
   arxiv: ["math.NT"]
